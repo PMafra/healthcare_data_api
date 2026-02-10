@@ -8,8 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.routers import health
 
-
 settings = get_settings()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,9 +18,9 @@ async def lifespan(app: FastAPI):
     print(f"🚀 Healthcare Data API starting in {settings.app_env} environment")
     print(f"📊 Database: {settings.database_url.split('@')[-1]}")  # Hide credentials
     print(f"🔑 OpenAI integration: {'enabled' if settings.has_openai_key else 'disabled'}")
-    
+
     yield
-    
+
     # Shutdown
     print("👋 Healthcare Data API shutting down")
 

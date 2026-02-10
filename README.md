@@ -2,7 +2,7 @@
 
 A robust FastAPI backend application for managing and processing healthcare data and medical records. This API provides comprehensive patient management, medical note handling, and AI-powered patient summary generation.
 
-> **🚀 New to the project?** Check out [QUICKSTART.md](QUICKSTART.md) to get running in 30 seconds!  
+> **🚀 New to the project?** Check out [QUICKSTART.md](QUICKSTART.md) to get running in 30 seconds!
 > **✅ Part 0 Complete!** See [PART_0_COMPLETE.md](PART_0_COMPLETE.md) for implementation details.
 
 ## 🚀 Features
@@ -14,6 +14,9 @@ A robust FastAPI backend application for managing and processing healthcare data
 - **Database Migrations**: Automated database schema management with Alembic
 - **Docker Support**: Complete containerized setup with Docker Compose
 - **API Documentation**: Interactive API docs with Swagger UI and ReDoc
+- **CI/CD Pipeline**: Automated testing and code quality checks with GitHub Actions
+- **Pre-commit Hooks**: Automatic code quality checks before committing
+- **Code Quality**: Ruff linter and formatter with comprehensive rules
 
 ## 📋 Prerequisites
 
@@ -81,7 +84,7 @@ See the [Makefile Commands](#makefile-commands) section below for all available 
    ```bash
    curl http://localhost:8000/health
    ```
-   
+
    Expected response:
    ```json
    {"status": "ok"}
@@ -95,28 +98,28 @@ See the [Makefile Commands](#makefile-commands) section below for all available 
 ### Local Development (Without Docker)
 
 1. **Install UV package manager**
-   
+
    Using the official installer (recommended):
    ```bash
    # macOS and Linux
    curl -LsSf https://astral.sh/uv/install.sh | sh
-   
+
    # Windows
    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
-   
+
    Or with pip:
    ```bash
    pip install uv
    ```
-   
+
    See the [UV documentation](https://docs.astral.sh/uv/) for more installation options.
 
 2. **Install dependencies**
    ```bash
    # UV will automatically create a virtual environment and install dependencies
    uv sync --dev
-   
+
    # Activate the virtual environment (optional, uv run handles this automatically)
    source .venv/bin/activate  # On Windows: .venv\Scripts\activate
    ```
@@ -276,6 +279,7 @@ make lint            # Run linter
 make lint-fix        # Run linter and fix issues
 make format          # Format code
 make check           # Run all checks (lint + format + test)
+make pre-commit      # Run pre-commit hooks
 ```
 
 **Local Development (without Docker):**
@@ -387,6 +391,44 @@ Fix linting issues automatically:
 uv run ruff check --fix .
 ```
 
+### Pre-commit Hooks
+
+Pre-commit hooks automatically run code quality checks before each commit.
+
+Install hooks:
+```bash
+make pre-commit-install
+# or
+uv run pre-commit install
+```
+
+Run hooks manually:
+```bash
+make pre-commit
+# or
+uv run pre-commit run --all-files
+```
+
+The hooks include:
+- Ruff linter (with auto-fix)
+- Ruff formatter
+- YAML/TOML/JSON validation
+- Trailing whitespace removal
+- End-of-file fixer
+- Large file detection
+- Private key detection
+
+### CI/CD Pipeline
+
+The project uses GitHub Actions for continuous integration. The pipeline runs on every push and pull request to the `main` branch.
+
+**CI Jobs:**
+1. **Code Quality** - Linting and formatting checks
+2. **Testing** - Unit and integration tests with coverage
+3. **Smoke Test** - End-to-end Docker deployment test
+
+See [docs/CI_CD.md](docs/CI_CD.md) for detailed CI/CD documentation.
+
 ### Seeding Sample Data
 
 ```bash
@@ -472,6 +514,12 @@ docker compose down -v     # or: make down-v
 ## 📝 Development Roadmap
 
 - [x] **Part 0**: Initial setup with health check
+  - [x] FastAPI application with health endpoint
+  - [x] Docker Compose orchestration
+  - [x] Database migrations with Alembic
+  - [x] UV package manager integration
+  - [x] Pre-commit hooks
+  - [x] GitHub Actions CI pipeline
 - [ ] **Part 1**: Authentication + Patient CRUD
 - [ ] **Part 2**: Patient Notes management
 - [ ] **Part 3**: AI-powered Patient Summaries
@@ -486,6 +534,17 @@ This is a take-home assignment project. For production use, please:
 4. Set up production-grade database with backups
 5. Implement rate limiting and security headers
 6. Add comprehensive logging and monitoring
+
+### Development Workflow
+
+1. Install pre-commit hooks: `make pre-commit-install`
+2. Make your changes
+3. Run tests: `make test`
+4. Run linter: `make lint`
+5. Format code: `make format`
+6. Run all checks: `make check`
+7. Commit (pre-commit hooks will run automatically)
+8. Push to GitHub (CI pipeline will run)
 
 ## 📄 License
 

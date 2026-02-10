@@ -189,6 +189,16 @@ format-check: ## Check if code is formatted correctly
 	@echo "$(BLUE)Checking code formatting...$(NC)"
 	docker compose exec api uv run ruff format --check .
 
+pre-commit: ## Run pre-commit hooks on all files
+	@echo "$(BLUE)Running pre-commit hooks...$(NC)"
+	uv run pre-commit run --all-files
+	@echo "$(GREEN)✓ Pre-commit hooks passed$(NC)"
+
+pre-commit-install: ## Install pre-commit hooks
+	@echo "$(BLUE)Installing pre-commit hooks...$(NC)"
+	uv run pre-commit install
+	@echo "$(GREEN)✓ Pre-commit hooks installed$(NC)"
+
 check: lint format-check test ## Run all checks (lint, format, test)
 	@echo "$(GREEN)✓ All checks passed$(NC)"
 
@@ -216,6 +226,9 @@ local-lint: ## Run linter locally
 
 local-format: ## Format code locally
 	uv run ruff format .
+
+local-pre-commit: ## Run pre-commit locally
+	uv run pre-commit run --all-files
 
 ##@ Cleanup
 
