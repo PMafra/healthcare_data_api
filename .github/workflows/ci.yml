@@ -121,19 +121,43 @@ jobs:
 
       - name: Wait for services to be healthy
         run: |
+          echo "Waiting for services to be healthy..."
           timeout 60 bash -c 'until docker compose ps | grep -q "healthy"; do sleep 2; done'
+          echo "Services are healthy, waiting additional 10s for API to be ready..."
+          sleep 10
 
       - name: Check health endpoint
         run: |
-          sleep 5
-          response=$(curl -s http://localhost:8000/health)
-          echo "Health response: $response"
-          if echo "$response" | grep -q '"status":"ok"'; then
-            echo "✅ Health check passed"
-          else
-            echo "❌ Health check failed"
-            exit 1
-          fi
+          echo "Testing health endpoint..."
+          max_retries=10
+          retry_count=0
+
+          while [ $retry_count -lt $max_retries ]; do
+            response=$(curl -s -w "\n%{http_code}" http://localhost:8000/health || echo "000")
+            http_code=$(echo "$response" | tail -n1)
+            body=$(echo "$response" | head -n-1)
+
+            echo "Attempt $((retry_count + 1))/$max_retries - HTTP Status: $http_code"
+            echo "Response body: $body"
+
+            if [ "$http_code" = "200" ] && echo "$body" | grep -q '"status":"ok"'; then
+              echo "✅ Health check passed"
+              exit 0
+            fi
+
+            retry_count=$((retry_count + 1))
+            if [ $retry_count -lt $max_retries ]; then
+              echo "Retrying in 3 seconds..."
+              sleep 3
+            fi
+          done
+
+          echo "❌ Health check failed after $max_retries attempts"
+          echo "=== Docker Compose Status ==="
+          docker compose ps
+          echo "=== API Logs ==="
+          docker compose logs api
+          exit 1
 
       - name: Check API documentation
         run: |
