@@ -1,1 +1,559 @@
-# healthcare_data_api
+# Healthcare Data Processing API
+
+A robust FastAPI backend application for managing and processing healthcare data and medical records. This API provides comprehensive patient management, medical note handling, and AI-powered patient summary generation.
+
+> **🚀 New to the project?** Check out [QUICKSTART.md](QUICKSTART.md) to get running in 30 seconds!
+> **✅ Part 0 Complete!** See [PART_0_COMPLETE.md](PART_0_COMPLETE.md) for implementation details.
+
+## 🚀 Features
+
+- **Patient Management**: Full CRUD operations for patient records
+- **Medical Notes**: Store and manage patient medical notes with timestamps
+- **Patient Summaries**: AI-powered summary generation from patient notes
+- **Authentication**: JWT-based authentication and authorization
+- **Database Migrations**: Automated database schema management with Alembic
+- **Docker Support**: Complete containerized setup with Docker Compose
+- **API Documentation**: Interactive API docs with Swagger UI and ReDoc
+- **CI/CD Pipeline**: Automated testing and code quality checks with GitHub Actions
+- **Pre-commit Hooks**: Automatic code quality checks before committing
+- **Code Quality**: Ruff linter and formatter with comprehensive rules
+
+## 📋 Prerequisites
+
+- Docker and Docker Compose (recommended)
+- OR Python 3.13+ with UV package manager
+
+## 🏃 Quick Start
+
+### Using Make (Recommended - Easiest Way!)
+
+**Get started in one command:**
+
+```bash
+make quickstart
+```
+
+This single command will:
+- ✅ Copy `.env.example` to `.env`
+- ✅ Generate lockfile (`uv.lock`)
+- ✅ Start PostgreSQL database
+- ✅ Start FastAPI application
+- ✅ Run database migrations
+- ✅ Show you all important URLs
+
+**That's it!** Your API is now running at:
+- 🏥 **API**: http://localhost:8000
+- 📚 **Docs**: http://localhost:8000/docs
+- 📖 **ReDoc**: http://localhost:8000/redoc
+
+**Common commands:**
+```bash
+make help          # Show all available commands
+make logs          # View application logs
+make test          # Run tests
+make shell         # Open container shell
+make down          # Stop services
+```
+
+See the [Makefile Commands](#makefile-commands) section below for all available commands.
+
+### Using Docker Compose (Manual Setup)
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd healthcare_data_api
+   ```
+
+2. **Copy environment configuration**
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Start the application**
+   ```bash
+   docker compose up
+   ```
+
+   This will:
+   - Start PostgreSQL database
+   - Run database migrations automatically
+   - Start the FastAPI application on http://localhost:8000
+
+4. **Verify the application is running**
+   ```bash
+   curl http://localhost:8000/health
+   ```
+
+   Expected response:
+   ```json
+   {"status": "ok"}
+   ```
+
+5. **Access API documentation**
+   - Swagger UI: http://localhost:8000/docs
+   - ReDoc: http://localhost:8000/redoc
+   - OpenAPI JSON: http://localhost:8000/openapi.json
+
+### Local Development (Without Docker)
+
+1. **Install UV package manager**
+
+   Using the official installer (recommended):
+   ```bash
+   # macOS and Linux
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+
+   # Windows
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+   Or with pip:
+   ```bash
+   pip install uv
+   ```
+
+   See the [UV documentation](https://docs.astral.sh/uv/) for more installation options.
+
+2. **Install dependencies**
+   ```bash
+   # UV will automatically create a virtual environment and install dependencies
+   uv sync --dev
+
+   # Activate the virtual environment (optional, uv run handles this automatically)
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   ```
+
+3. **Start PostgreSQL** (ensure it's running locally or via Docker)
+   ```bash
+   docker run -d \
+     --name healthcare_db \
+     -e POSTGRES_USER=healthcare_user \
+     -e POSTGRES_PASSWORD=healthcare_pass \
+     -e POSTGRES_DB=healthcare_db \
+     -p 5432:5432 \
+     postgres:16-alpine
+   ```
+
+4. **Configure environment**
+   ```bash
+   cp .env.example .env
+   # Edit .env and update DATABASE_URL for local PostgreSQL
+   ```
+
+5. **Run migrations**
+   ```bash
+   uv run alembic upgrade head
+   ```
+
+6. **Start the API server**
+   ```bash
+   uv run uvicorn app.main:app --reload
+   ```
+
+## 🧪 Testing
+
+### Run all tests
+```bash
+uv run pytest
+```
+
+### Run with coverage
+```bash
+uv run pytest --cov=app --cov-report=html
+```
+
+### Run specific test file
+```bash
+uv run pytest tests/test_health.py -v
+```
+
+## 📁 Project Structure
+
+```
+healthcare_data_api/
+├── app/                        # Application source code
+│   ├── __init__.py
+│   ├── main.py                # FastAPI application entry point
+│   ├── config.py              # Configuration management
+│   ├── database.py            # Database connection and session
+│   └── routers/               # API route handlers
+│       ├── __init__.py
+│       └── health.py          # Health check endpoint
+├── alembic/                   # Database migrations
+│   ├── versions/              # Migration scripts
+│   ├── env.py                 # Alembic environment config
+│   └── script.py.mako         # Migration template
+├── scripts/                   # Utility scripts
+│   ├── __init__.py
+│   └── seed.py                # Database seeding script
+├── tests/                     # Test suite
+│   ├── __init__.py
+│   ├── conftest.py            # Pytest fixtures
+│   └── test_health.py         # Health endpoint tests
+├── medical-notes/             # Sample SOAP format medical notes
+├── .dockerignore              # Docker ignore rules
+├── .env.example               # Example environment variables
+├── .gitignore                 # Git ignore rules
+├── alembic.ini                # Alembic configuration
+├── docker-compose.yml         # Docker Compose configuration
+├── Dockerfile                 # Docker image (development)
+├── Dockerfile.prod            # Docker image (production optimized)
+├── pyproject.toml             # Python project configuration
+└── README.md                  # This file
+```
+
+## 🔧 Configuration
+
+The application is configured via environment variables. Copy `.env.example` to `.env` and customize as needed:
+
+### Application Settings
+- `APP_ENV`: Environment name (local, production)
+- `API_HOST`: API server host (default: 0.0.0.0)
+- `API_PORT`: API server port (default: 8000)
+
+### Database Settings
+- `DATABASE_URL`: PostgreSQL connection string
+  - Format: `postgresql://user:password@host:port/database`
+  - Default: `postgresql://healthcare_user:healthcare_pass@db:5432/healthcare_db`
+
+### JWT Authentication
+- `JWT_SECRET`: Secret key for JWT token signing (change in production!)
+- `JWT_ALGORITHM`: JWT algorithm (default: HS256)
+- `ACCESS_TOKEN_EXPIRE_MINUTES`: Token expiration time (default: 30)
+
+### OpenAI Integration (Optional)
+- `OPENAI_API_KEY`: OpenAI API key for LLM-based summary generation
+  - Leave empty to use heuristic fallback summarization
+
+## 🛠️ Development
+
+### Makefile Commands
+
+This project includes a comprehensive Makefile that simplifies all common development tasks. Run `make help` to see all available commands.
+
+#### Quick Reference
+
+**Setup & Installation:**
+```bash
+make setup           # Initial project setup
+make install         # Install dependencies
+make dev-install     # Install with dev dependencies
+```
+
+**Docker Operations:**
+```bash
+make up              # Start services (foreground)
+make up-d            # Start services (background)
+make down            # Stop services
+make restart         # Restart services
+make build           # Build Docker images
+make logs            # Show logs from all services
+make logs-api        # Show API logs only
+make status          # Show service status
+make health          # Check API health
+```
+
+**Database Operations:**
+```bash
+make migrate                        # Run migrations
+make migrate-create MSG="message"   # Create new migration
+make migrate-down                   # Rollback last migration
+make migrate-history                # Show migration history
+make seed                           # Seed database with sample data
+make db-shell                       # Open PostgreSQL shell
+make db-reset                       # Reset database completely
+```
+
+**Development:**
+```bash
+make shell           # Open shell in API container
+make python          # Open Python REPL
+```
+
+**Testing & Quality:**
+```bash
+make test            # Run all tests
+make test-cov        # Run tests with coverage
+make lint            # Run linter
+make lint-fix        # Run linter and fix issues
+make format          # Format code
+make check           # Run all checks (lint + format + test)
+make pre-commit      # Run pre-commit hooks
+```
+
+**Local Development (without Docker):**
+```bash
+make local-install   # Install dependencies locally
+make local-run       # Run API locally
+make local-test      # Run tests locally
+make local-migrate   # Run migrations locally
+```
+
+**Cleanup:**
+```bash
+make clean           # Remove cache files
+make clean-all       # Remove everything (including volumes)
+```
+
+**Quick Start:**
+```bash
+make quickstart      # Complete setup and start (recommended!)
+make dev             # Alias for quickstart
+make info            # Show project information
+```
+
+### Working with UV
+
+This project uses [UV](https://docs.astral.sh/uv/), an extremely fast Python package manager written in Rust. UV is 10-100x faster than pip and provides a modern project-based workflow.
+
+#### Key UV Commands
+
+**Managing dependencies:**
+```bash
+# Sync dependencies (install/update based on pyproject.toml and uv.lock)
+uv sync --dev
+
+# Add a new dependency
+uv add fastapi
+
+# Add a development dependency
+uv add --dev pytest
+
+# Remove a dependency
+uv remove package-name
+
+# Update dependencies and regenerate lockfile
+uv lock --upgrade
+```
+
+**Running commands:**
+```bash
+# Run any command in the project environment
+uv run python scripts/seed.py
+uv run pytest
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+
+# Or activate the virtual environment
+source .venv/bin/activate
+python scripts/seed.py
+pytest
+```
+
+**Lockfile management:**
+```bash
+# Generate/update lockfile
+uv lock
+
+# Sync environment with lockfile
+uv sync --frozen  # Use exact versions from lockfile
+```
+
+For more information, see the [UV documentation](https://docs.astral.sh/uv/).
+
+### Database Migrations
+
+Create a new migration:
+```bash
+uv run alembic revision --autogenerate -m "Description of changes"
+```
+
+Apply migrations:
+```bash
+uv run alembic upgrade head
+```
+
+Rollback migration:
+```bash
+uv run alembic downgrade -1
+```
+
+Check current migration:
+```bash
+uv run alembic current
+```
+
+### Code Quality
+
+Format code with Ruff:
+```bash
+uv run ruff format .
+```
+
+Lint code:
+```bash
+uv run ruff check .
+```
+
+Fix linting issues automatically:
+```bash
+uv run ruff check --fix .
+```
+
+### Pre-commit Hooks
+
+Pre-commit hooks automatically run code quality checks before each commit.
+
+Install hooks:
+```bash
+make pre-commit-install
+# or
+uv run pre-commit install
+```
+
+Run hooks manually:
+```bash
+make pre-commit
+# or
+uv run pre-commit run --all-files
+```
+
+The hooks include:
+- Ruff linter (with auto-fix)
+- Ruff formatter
+- YAML/TOML/JSON validation
+- Trailing whitespace removal
+- End-of-file fixer
+- Large file detection
+- Private key detection
+
+### CI/CD Pipeline
+
+The project uses GitHub Actions for continuous integration. The pipeline runs on every push and pull request to the `main` branch.
+
+**CI Jobs:**
+1. **Code Quality** - Linting and formatting checks
+2. **Testing** - Unit and integration tests with coverage
+3. **Smoke Test** - End-to-end Docker deployment test
+
+See [docs/CI_CD.md](docs/CI_CD.md) for detailed CI/CD documentation.
+
+### Seeding Sample Data
+
+```bash
+uv run python scripts/seed.py
+```
+
+Note: Full seeding implementation will be available after Part 1 and Part 2 are complete.
+
+## 📚 API Endpoints
+
+### Health Check
+- `GET /health` - Check API and database health
+  - Response: `{"status": "ok"}`
+
+### Documentation
+- `GET /docs` - Swagger UI interactive documentation
+- `GET /redoc` - ReDoc documentation
+- `GET /openapi.json` - OpenAPI specification
+
+Additional endpoints for patients, notes, and summaries will be available in subsequent parts.
+
+## 🐳 Docker Commands
+
+**Tip:** Use `make` commands for a better experience! See [Makefile Commands](#makefile-commands) above.
+
+### Start services
+```bash
+docker compose up          # or: make up
+```
+
+### Start in detached mode
+```bash
+docker compose up -d       # or: make up-d
+```
+
+### View logs
+```bash
+docker compose logs -f api # or: make logs-api
+```
+
+### Stop services
+```bash
+docker compose down        # or: make down
+```
+
+### Rebuild containers
+```bash
+docker compose up --build  # or: make rebuild
+```
+
+### Build production image
+```bash
+# Build optimized production image
+docker build -f Dockerfile.prod -t healthcare-api:prod .  # or: make prod-build
+
+# Run production image
+docker run -p 8000:8000 \
+  -e DATABASE_URL=postgresql://user:pass@host:5432/db \
+  healthcare-api:prod
+```
+
+### Remove volumes (clean database)
+```bash
+docker compose down -v     # or: make down-v
+```
+
+## 🔍 Troubleshooting
+
+### Database connection issues
+- Ensure PostgreSQL is running: `docker compose ps`
+- Check database logs: `docker compose logs db`
+- Verify DATABASE_URL in `.env` matches your setup
+
+### Port already in use
+- Change API_PORT in `.env` or docker-compose.yml
+- Or stop the service using the port: `lsof -ti:8000 | xargs kill`
+
+### Migration errors
+- Check database connectivity
+- Review migration files in `alembic/versions/`
+- Try: `alembic downgrade -1` then `alembic upgrade head`
+
+## 📝 Development Roadmap
+
+- [x] **Part 0**: Initial setup with health check
+  - [x] FastAPI application with health endpoint
+  - [x] Docker Compose orchestration
+  - [x] Database migrations with Alembic
+  - [x] UV package manager integration
+  - [x] Pre-commit hooks
+  - [x] GitHub Actions CI pipeline
+- [ ] **Part 1**: Authentication + Patient CRUD
+- [ ] **Part 2**: Patient Notes management
+- [ ] **Part 3**: AI-powered Patient Summaries
+- [ ] **Part 4**: Monitoring and deployment enhancements
+
+## 🤝 Contributing
+
+This is a take-home assignment project. For production use, please:
+1. Change all default secrets and passwords
+2. Enable HTTPS/TLS
+3. Configure proper CORS origins
+4. Set up production-grade database with backups
+5. Implement rate limiting and security headers
+6. Add comprehensive logging and monitoring
+
+### Development Workflow
+
+1. Install pre-commit hooks: `make pre-commit-install`
+2. Make your changes
+3. Run tests: `make test`
+4. Run linter: `make lint`
+5. Format code: `make format`
+6. Run all checks: `make check`
+7. Commit (pre-commit hooks will run automatically)
+8. Push to GitHub (CI pipeline will run)
+
+## 📄 License
+
+This project is created as part of a technical assessment.
+
+## 🙋 Support
+
+For questions or issues:
+1. Check the troubleshooting section above
+2. Review API documentation at `/docs`
+3. Check application logs: `docker compose logs api`
+4. Verify database status: `docker compose logs db`
