@@ -112,6 +112,36 @@ curl "http://localhost:8000/patients/$PATIENT_ID/summary" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+### 7. Ask Questions About Patient (RAG Q&A)
+
+**Note**: This requires an OpenAI API key. Add it to your `.env` file:
+
+```bash
+echo "OPENAI_API_KEY=sk-your-key-here" >> .env
+docker compose restart
+```
+
+First, vectorize the patient's notes:
+
+```bash
+# Run vectorization script (inside container):
+make vectorize
+# OR directly with docker compose:
+docker compose exec api python scripts/vectorize_notes.py
+```
+
+Then ask questions:
+
+```bash
+curl -X POST "http://localhost:8000/patients/$PATIENT_ID/ask" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "What symptoms has the patient reported?",
+    "top_k": 3
+  }'
+```
+
 ## Common Commands
 
 ```bash
