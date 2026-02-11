@@ -579,10 +579,15 @@ docker compose run --rm api uv run python scripts/vectorize_notes.py --dry-run
   - Headers: `Authorization: Bearer <access_token>`
   - **Note:** Requires notes to be vectorized first using `scripts/vectorize_notes.py`
 
-### Documentation
+### Documentation & Monitoring
 - `GET /docs` - Swagger UI interactive documentation
 - `GET /redoc` - ReDoc documentation
 - `GET /openapi.json` - OpenAPI specification
+- `GET /metrics` - Prometheus metrics endpoint
+  - Returns metrics in Prometheus format
+  - Tracks HTTP request count, latency, and status codes by endpoint
+  - Includes Python runtime metrics (GC, memory, CPU)
+  - Does not require authentication
 
 ### Usage Examples
 
@@ -817,6 +822,75 @@ docker run -p 8000:8000 \
 docker compose down -v     # or: make down-v
 ```
 
+## 📊 Monitoring & Observability
+
+The API includes built-in Prometheus metrics for monitoring and observability.
+
+### Metrics Endpoint
+
+Access metrics at: `GET /metrics`
+
+```bash
+curl http://localhost:8000/metrics
+```
+
+### Available Metrics
+
+**HTTP Request Metrics:**
+- `http_requests_total` - Total HTTP requests by method, endpoint, and status
+- `http_request_duration_seconds` - HTTP request latency histogram by method and endpoint
+
+**Application Metrics:**
+- `summary_generation_duration_seconds` - Patient summary generation latency by generator type
+- `rag_question_duration_seconds` - RAG question answering latency by generator type
+
+**Python Runtime Metrics:**
+- `python_info` - Python version information
+- `python_gc_*` - Garbage collection statistics
+- `process_*` - Process memory, CPU, and resource usage
+
+### Local Prometheus Setup (Optional)
+
+To scrape metrics locally with Prometheus:
+
+1. Create `prometheus.yml`:
+```yaml
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'healthcare-api'
+    static_configs:
+      - targets: ['host.docker.internal:8000']
+```
+
+2. Run Prometheus:
+```bash
+docker run -d \
+  --name prometheus \
+  -p 9090:9090 \
+  -v $(pwd)/prometheus.yml:/etc/prometheus/prometheus.yml \
+  prom/prometheus
+```
+
+3. Access Prometheus UI: http://localhost:9090
+
+### Grafana Dashboard (Optional)
+
+To visualize metrics with Grafana:
+
+1. Run Grafana:
+```bash
+docker run -d \
+  --name grafana \
+  -p 3000:3000 \
+  grafana/grafana
+```
+
+2. Access Grafana: http://localhost:3000 (default: admin/admin)
+3. Add Prometheus data source: http://host.docker.internal:9090
+4. Create dashboards using the metrics above
+
 ## 🔍 Troubleshooting
 
 ### Database connection issues
@@ -886,7 +960,16 @@ docker compose down -v     # or: make down-v
   - [x] Source attribution with similarity scores
   - [x] Comprehensive tests (13 passed, 3 skipped for pgvector)
   - [x] Clean architecture for future async vectorization (Celery-ready)
-- [ ] **Part 4**: Monitoring and deployment enhancements
+- [x] **Part 4.1**: Monitoring (Prometheus Metrics)
+  - [x] Prometheus metrics endpoint (`/metrics`)
+  - [x] HTTP request tracking (count, latency, status codes)
+  - [x] Application-specific metrics (summary generation, RAG latency)
+  - [x] Python runtime metrics (GC, memory, CPU)
+  - [x] Metrics middleware with endpoint normalization
+  - [x] Comprehensive tests (6 metrics tests)
+  - [x] Documentation for local Prometheus/Grafana setup
+- [ ] **Part 4.2**: Local Kubernetes deployment
+- [ ] **Part 4.3**: GitHub Actions CI/CD
 
 ## 🔒 Security
 

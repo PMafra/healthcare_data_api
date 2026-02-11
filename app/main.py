@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.middleware.logging import RequestLoggingMiddleware
+from app.middleware.metrics import PrometheusMiddleware
 
 settings = get_settings()
 
@@ -50,8 +51,12 @@ app.add_middleware(
 # Add request logging middleware
 app.add_middleware(RequestLoggingMiddleware)
 
-from app.routers import auth, health, patient_notes, patients, rag, summary  # noqa: E402
+# Add Prometheus metrics middleware
+app.add_middleware(PrometheusMiddleware)
 
+from app.routers import auth, health, metrics, patient_notes, patients, rag, summary  # noqa: E402
+
+app.include_router(metrics.router)
 app.include_router(health.router, tags=["Health"])
 app.include_router(auth.router)
 app.include_router(patients.router)
