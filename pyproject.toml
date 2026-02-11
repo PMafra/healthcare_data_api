@@ -17,6 +17,7 @@ dependencies = [
     "python-multipart>=0.0.12",
     "openai>=1.54.0",
     "pgvector>=0.3.6",
+    "prometheus-client>=0.21.0",
 ]
 
 [dependency-groups]
