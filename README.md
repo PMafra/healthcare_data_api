@@ -21,6 +21,11 @@ A robust FastAPI backend application for managing and processing healthcare data
   - Notes ordered by timestamp (most recent first)
   - Pagination support for large note histories
   - Notes cascade delete with patient
+  - **Part 2 Stretch Goals Implemented:**
+    - ✅ **Note type classification** (SOAP, PROGRESS, ADMISSION, DISCHARGE, etc.)
+    - ✅ **File attachment support** (path and MIME type for PDFs, images, etc.)
+    - ✅ **Structured data collection** (JSON metadata for vitals, lab results, etc.)
+    - ✅ **Filter notes by type** (query parameter support)
 - **Data Seeding**:
   - Automatic seeding with demo data
   - Sample SOAP notes from medical records
@@ -33,7 +38,7 @@ A robust FastAPI backend application for managing and processing healthcare data
 - **CI/CD Pipeline**: Automated testing and code quality checks with GitHub Actions
 - **Pre-commit Hooks**: Automatic code quality checks before committing
 - **Code Quality**: Ruff linter and formatter with comprehensive rules
-- **High Test Coverage**: 97% code coverage with 42 comprehensive tests
+- **High Test Coverage**: 97% code coverage with 48 comprehensive tests
 
 ## 📋 Prerequisites
 
@@ -496,9 +501,15 @@ Note: Full seeding implementation will be available after Part 1 and Part 2 are 
 ### Patient Notes (Requires Authentication)
 - `POST /patients/{id}/notes` - Create a note for a patient
   - Body: `{"taken_at": "2024-01-15T10:30:00Z", "content": "Patient note content"}`
+  - **Stretch Goals Supported:**
+    - `note_type` (enum): SOAP, PROGRESS, ADMISSION, DISCHARGE, CONSULTATION, PROCEDURE, OTHER
+    - `file_path` (string): Path to attached file (PDF, image, etc.)
+    - `file_type` (string): MIME type of attached file
+    - `extra_data` (JSON): Structured metadata (vitals, lab results, etc.)
   - Headers: `Authorization: Bearer <access_token>`
 - `GET /patients/{id}/notes` - List all notes for a patient with pagination
   - Query params: `skip`, `limit` (notes ordered by `taken_at` descending)
+  - **Stretch Goal:** `note_type` (filter by note type)
   - Headers: `Authorization: Bearer <access_token>`
 - `DELETE /patients/{id}/notes/{note_id}` - Delete a note
   - Headers: `Authorization: Bearer <access_token>`
@@ -564,11 +575,39 @@ curl -X POST "http://localhost:8000/patients/$PATIENT_ID/notes" \
   -d '{"taken_at":"2024-01-15T10:30:00Z","content":"Patient reported improvement in symptoms."}'
 ```
 
+**7b. Create a note with stretch goal fields (note type, extra data, file attachment):**
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+curl -X POST "http://localhost:8000/patients/$PATIENT_ID/notes" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "taken_at":"2024-01-15T10:30:00Z",
+    "content":"Progress note - patient stable",
+    "note_type":"PROGRESS",
+    "file_path":"/uploads/vitals_2024_01_15.pdf",
+    "file_type":"application/pdf",
+    "extra_data":{
+      "vitals":{"bp":"120/80","hr":72,"temp":98.6},
+      "lab_results":{"wbc":7000,"rbc":5000000}
+    }
+  }'
+```
+
 **8. List patient notes:**
 ```bash
 TOKEN="your_access_token_here"
 PATIENT_ID="patient_id_here"
 curl -X GET "http://localhost:8000/patients/$PATIENT_ID/notes?skip=0&limit=10" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**8b. List patient notes filtered by type:**
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+curl -X GET "http://localhost:8000/patients/$PATIENT_ID/notes?note_type=SOAP" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -667,7 +706,12 @@ docker compose down -v     # or: make down-v
   - [x] Notes ordered by taken_at (descending)
   - [x] Pagination for note listing
   - [x] Seed script with sample SOAP notes
-  - [x] 97% test coverage (42 tests passing)
+  - [x] **Stretch Goals Completed:**
+    - [x] Note type classification (enum field)
+    - [x] File attachment support (path and MIME type)
+    - [x] Structured data collection (JSON extra_data field)
+    - [x] Filter notes by type
+  - [x] 97% test coverage (48 tests passing)
 - [ ] **Part 3**: AI-powered Patient Summaries
 - [ ] **Part 4**: Monitoring and deployment enhancements
 

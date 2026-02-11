@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, get_db
+from app.core.enums import NoteType
 from app.models.user import User
 from app.schemas.patient_note import (
     PatientNoteCreate,
@@ -26,7 +27,15 @@ def create_patient_note(
     _: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Create a new note for a patient."""
+    """
+    Create a new note for a patient.
+
+    Supports optional fields for stretch goals:
+    - note_type: Classification of the note (SOAP, PROGRESS, ADMISSION, etc.)
+    - file_path: Path to attached file (PDF, image, etc.)
+    - file_type: MIME type of the attached file
+    - extra_data: Structured metadata (vitals, lab results, etc.)
+    """
     service = PatientNoteService(db)
     return service.create_note(patient_id, note_data)
 
@@ -38,10 +47,15 @@ def list_patient_notes(
     db: Session = Depends(get_db),
     skip: int = Query(0, ge=0, description="Number of items to skip"),
     limit: int = Query(10, ge=1, le=100, description="Maximum number of items to return"),
+    note_type: NoteType | None = Query(None, description="Filter by note type"),
 ):
-    """List all notes for a patient, ordered by taken_at descending."""
+    """
+    List all notes for a patient, ordered by taken_at descending.
+
+    Supports filtering by note_type (stretch goal).
+    """
     service = PatientNoteService(db)
-    notes, total = service.list_notes(patient_id, skip=skip, limit=limit)
+    notes, total = service.list_notes(patient_id, skip=skip, limit=limit, note_type=note_type)
     return {"data": notes, "total": total, "skip": skip, "limit": limit}
 
 

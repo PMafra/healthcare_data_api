@@ -4,12 +4,26 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.enums import NoteType
+
 
 class PatientNoteBase(BaseModel):
     """Base schema for patient note data."""
 
     taken_at: datetime = Field(..., description="Timestamp when the note was taken")
     content: str = Field(..., min_length=1, description="Content of the note")
+    note_type: NoteType | None = Field(
+        default=None, description="Type of note (SOAP, Progress, etc.)"
+    )
+    file_path: str | None = Field(
+        default=None, max_length=500, description="Path to attached file (PDF, image, etc.)"
+    )
+    file_type: str | None = Field(
+        default=None, max_length=100, description="MIME type of attached file"
+    )
+    extra_data: dict | None = Field(
+        default=None, description="Structured metadata (vitals, labs, etc.)"
+    )
 
 
 class PatientNoteCreate(PatientNoteBase):

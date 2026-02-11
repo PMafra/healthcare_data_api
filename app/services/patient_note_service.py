@@ -3,6 +3,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.enums import NoteType
 from app.models.patient import Patient
 from app.models.patient_note import PatientNote
 from app.schemas.patient_note import PatientNoteCreate
@@ -39,8 +40,13 @@ class PatientNoteService:
         patient_id: str,
         skip: int = 0,
         limit: int = 10,
+        note_type: NoteType | None = None,
     ) -> tuple[list[PatientNote], int]:
-        """List notes for a patient with pagination, ordered by taken_at desc."""
+        """
+        List notes for a patient with pagination, ordered by taken_at desc.
+
+        Optionally filter by note_type (stretch goal).
+        """
         # Verify patient exists
         patient = self.db.query(Patient).filter(Patient.id == patient_id).first()
         if not patient:
@@ -49,18 +55,18 @@ class PatientNoteService:
                 detail="Patient not found",
             )
 
+        # Build query
+        q = self.db.query(PatientNote).filter(PatientNote.patient_id == patient_id)
+
+        # Apply note_type filter if provided
+        if note_type:
+            q = q.filter(PatientNote.note_type == note_type)
+
         # Get total count
-        total = self.db.query(PatientNote).filter(PatientNote.patient_id == patient_id).count()
+        total = q.count()
 
         # Get notes ordered by taken_at descending
-        notes = (
-            self.db.query(PatientNote)
-            .filter(PatientNote.patient_id == patient_id)
-            .order_by(PatientNote.taken_at.desc())
-            .offset(skip)
-            .limit(limit)
-            .all()
-        )
+        notes = q.order_by(PatientNote.taken_at.desc()).offset(skip).limit(limit).all()
 
         return notes, total
 
