@@ -5,7 +5,12 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
-from app.core.security import create_access_token, get_password_hash, verify_password
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    get_password_hash,
+    verify_password,
+)
 from app.database import get_db
 from app.models.user import User
 from app.schemas.auth import Token, TokenRefresh, UserCreate, UserResponse
@@ -58,8 +63,6 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 
 @router.post("/refresh", response_model=Token)
 def refresh_token(token_data: TokenRefresh, db: Session = Depends(get_db)):
-    from app.core.security import decode_access_token
-
     payload = decode_access_token(token_data.refresh_token)
     if not payload or payload.get("type") != "refresh":
         raise HTTPException(

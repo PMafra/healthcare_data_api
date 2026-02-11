@@ -202,6 +202,34 @@ pre-commit-install: ## Install pre-commit hooks
 check: lint format-check test ## Run all checks (lint, format, test)
 	@echo "$(GREEN)✓ All checks passed$(NC)"
 
+ci-local: ## Simulate CI pipeline locally (same as GitHub Actions)
+	@echo "$(BLUE)╔══════════════════════════════════════════════════════════╗$(NC)"
+	@echo "$(BLUE)║  Running CI Pipeline Locally                            ║$(NC)"
+	@echo "$(BLUE)╚══════════════════════════════════════════════════════════╝$(NC)"
+	@echo ""
+	@echo "$(BLUE)[1/3] Code Quality$(NC)"
+	@echo "$(BLUE)Running Ruff linter (same as CI)...$(NC)"
+	@docker compose exec api uv run ruff check . || (echo "$(RED)✗ Linter failed$(NC)" && exit 1)
+	@echo "$(GREEN)✓ Linter passed$(NC)"
+	@echo ""
+	@echo "$(BLUE)Checking code formatting (same as CI)...$(NC)"
+	@docker compose exec api uv run ruff format --check . || (echo "$(RED)✗ Formatter check failed$(NC)" && exit 1)
+	@echo "$(GREEN)✓ Formatter check passed$(NC)"
+	@echo ""
+	@echo "$(BLUE)[2/3] Testing$(NC)"
+	@echo "$(BLUE)Running tests with coverage (same as CI)...$(NC)"
+	@docker compose exec api uv run pytest --cov=app --cov-report=term-missing -v || (echo "$(RED)✗ Tests failed$(NC)" && exit 1)
+	@echo "$(GREEN)✓ Tests passed$(NC)"
+	@echo ""
+	@echo "$(BLUE)[3/3] Smoke Test$(NC)"
+	@echo "$(BLUE)Testing health endpoint...$(NC)"
+	@curl -s http://localhost:8000/health | grep -q '"status":"ok"' || (echo "$(RED)✗ Health check failed$(NC)" && exit 1)
+	@echo "$(GREEN)✓ Health check passed$(NC)"
+	@echo ""
+	@echo "$(GREEN)╔══════════════════════════════════════════════════════════╗$(NC)"
+	@echo "$(GREEN)║  ✓ CI Pipeline Passed - Ready to Push!                  ║$(NC)"
+	@echo "$(GREEN)╚══════════════════════════════════════════════════════════╝$(NC)"
+
 ##@ Local Development (without Docker)
 
 local-install: dev-install ## Install dependencies for local development

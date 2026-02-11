@@ -63,6 +63,7 @@ make help          # Show all available commands
 make logs          # View application logs
 make test          # Run tests
 make shell         # Open container shell
+make ci-local      # Simulate CI pipeline locally
 make down          # Stop services
 ```
 
@@ -633,14 +634,36 @@ This is a take-home assignment project. For production use, please:
 
 ### Development Workflow
 
-1. Install pre-commit hooks: `make pre-commit-install`
-2. Make your changes
-3. Run tests: `make test`
-4. Run linter: `make lint`
-5. Format code: `make format`
-6. Run all checks: `make check`
-7. Commit (pre-commit hooks will run automatically)
-8. Push to GitHub (CI pipeline will run)
+1. **Install pre-commit hooks:**
+   ```bash
+   make pre-commit-install
+   ```
+
+2. **Make your changes**
+
+3. **Before committing, run local CI simulation:**
+   ```bash
+   make ci-local  # Runs the exact same checks as GitHub Actions
+   ```
+
+4. **Or run individual checks:**
+   ```bash
+   make lint          # Linter check (no auto-fix, same as CI)
+   make format-check  # Formatter check (same as CI)
+   make test          # Tests with coverage (same as CI)
+   ```
+
+5. **Auto-fix issues (if needed):**
+   ```bash
+   make lint-fix      # Auto-fix linting issues
+   make format        # Auto-format code
+   ```
+
+6. **Commit (pre-commit hooks will run automatically)**
+
+7. **Push to GitHub (CI pipeline will run)**
+
+**Pro Tip:** Run `make ci-local` before pushing to catch issues that CI would catch!
 
 ## 📄 License
 
