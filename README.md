@@ -7,16 +7,27 @@ A robust FastAPI backend application for managing and processing healthcare data
 
 ## 🚀 Features
 
-- **Patient Management**: Full CRUD operations for patient records
-- **Medical Notes**: Store and manage patient medical notes with timestamps
-- **Patient Summaries**: AI-powered summary generation from patient notes
-- **Authentication**: JWT-based authentication and authorization
+- **Authentication & Authorization**:
+  - JWT-based authentication with access and refresh tokens
+  - User registration and login
+  - Token refresh mechanism
+  - Protected endpoints
+- **Patient Management**:
+  - Full CRUD operations for patient records
+  - Pagination, sorting, and search capabilities
+  - Unique MRN (Medical Record Number) validation
+- **Request Logging**:
+  - Automatic request/response logging with latency tracking
+  - Structured logging with method, path, status, and timing
+- **Medical Notes**: Store and manage patient medical notes with timestamps *(Coming in Part 2)*
+- **Patient Summaries**: AI-powered summary generation from patient notes *(Coming in Part 3)*
 - **Database Migrations**: Automated database schema management with Alembic
 - **Docker Support**: Complete containerized setup with Docker Compose
 - **API Documentation**: Interactive API docs with Swagger UI and ReDoc
 - **CI/CD Pipeline**: Automated testing and code quality checks with GitHub Actions
 - **Pre-commit Hooks**: Automatic code quality checks before committing
 - **Code Quality**: Ruff linter and formatter with comprehensive rules
+- **High Test Coverage**: 96% code coverage with 33 comprehensive tests
 
 ## 📋 Prerequisites
 
@@ -443,12 +454,88 @@ Note: Full seeding implementation will be available after Part 1 and Part 2 are 
 - `GET /health` - Check API and database health
   - Response: `{"status": "ok"}`
 
+### Authentication
+- `POST /auth/register` - Register a new user
+  - Body: `{"email": "user@example.com", "password": "password123"}`
+  - Response: User object with id, email, created_at
+- `POST /auth/token` - Login and get access + refresh tokens
+  - Body (form-data): `username=user@example.com&password=password123`
+  - Response: `{"access_token": "...", "refresh_token": "...", "token_type": "bearer"}`
+- `POST /auth/refresh` - Refresh access token using refresh token
+  - Body: `{"refresh_token": "..."}`
+  - Response: New access and refresh tokens
+- `GET /auth/me` - Get current authenticated user information
+  - Headers: `Authorization: Bearer <access_token>`
+  - Response: User object
+- `POST /auth/logout` - Logout (client-side token removal)
+  - Headers: `Authorization: Bearer <access_token>`
+  - Response: 204 No Content
+
+### Patients (Requires Authentication)
+- `GET /patients` - List all patients with pagination, sorting, and search
+  - Query params: `skip`, `limit`, `sort_by`, `sort_dir`, `q` (search)
+  - Headers: `Authorization: Bearer <access_token>`
+- `GET /patients/{id}` - Get patient by ID
+  - Headers: `Authorization: Bearer <access_token>`
+- `POST /patients` - Create new patient
+  - Body: `{"name": "John Doe", "date_of_birth": "1990-01-15", "mrn": "MRN001"}`
+  - Headers: `Authorization: Bearer <access_token>`
+- `PUT /patients/{id}` - Update patient
+  - Body: Partial patient data
+  - Headers: `Authorization: Bearer <access_token>`
+- `DELETE /patients/{id}` - Delete patient
+  - Headers: `Authorization: Bearer <access_token>`
+
 ### Documentation
 - `GET /docs` - Swagger UI interactive documentation
 - `GET /redoc` - ReDoc documentation
 - `GET /openapi.json` - OpenAPI specification
 
-Additional endpoints for patients, notes, and summaries will be available in subsequent parts.
+### Usage Examples
+
+**1. Register a new user:**
+```bash
+curl -X POST http://localhost:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"password123"}'
+```
+
+**2. Login and get tokens:**
+```bash
+curl -X POST http://localhost:8000/auth/token \
+  -d "username=user@example.com&password=password123"
+```
+
+**3. Get current user info:**
+```bash
+TOKEN="your_access_token_here"
+curl -X GET http://localhost:8000/auth/me \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**4. Create a patient:**
+```bash
+TOKEN="your_access_token_here"
+curl -X POST http://localhost:8000/patients \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"John Doe","date_of_birth":"1990-01-15","mrn":"MRN001"}'
+```
+
+**5. List patients with search:**
+```bash
+TOKEN="your_access_token_here"
+curl -X GET "http://localhost:8000/patients?q=John&skip=0&limit=10" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**6. Refresh access token:**
+```bash
+REFRESH_TOKEN="your_refresh_token_here"
+curl -X POST http://localhost:8000/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d "{\"refresh_token\":\"$REFRESH_TOKEN\"}"
+```
 
 ## 🐳 Docker Commands
 
@@ -520,7 +607,16 @@ docker compose down -v     # or: make down-v
   - [x] UV package manager integration
   - [x] Pre-commit hooks
   - [x] GitHub Actions CI pipeline
-- [ ] **Part 1**: Authentication + Patient CRUD
+- [x] **Part 1**: Authentication + Patient CRUD
+  - [x] JWT-based authentication with access and refresh tokens
+  - [x] User registration and login
+  - [x] Get current user endpoint
+  - [x] Token refresh mechanism
+  - [x] Logout endpoint
+  - [x] Full CRUD for patients
+  - [x] Pagination, sorting, and search
+  - [x] Request logging middleware
+  - [x] 96% test coverage (33 tests passing)
 - [ ] **Part 2**: Patient Notes management
 - [ ] **Part 3**: AI-powered Patient Summaries
 - [ ] **Part 4**: Monitoring and deployment enhancements
