@@ -1,5 +1,6 @@
 """Prometheus metrics middleware for request tracking."""
 
+import re
 import time
 
 from prometheus_client import Counter, Histogram
@@ -67,7 +68,6 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
 
     def _normalize_endpoint(self, path: str) -> str:
         """Normalize endpoint path by replacing UUIDs and IDs with placeholders."""
-        import re
 
         # Replace UUID patterns
         path = re.sub(
