@@ -83,7 +83,7 @@ Built with modern best practices:
 ### Extra Features (Beyond Requirements)
 
 - 🔐 **Authentication System**: JWT-based auth with access/refresh tokens
-- 🤖 **RAG Q&A**: Ask natural language questions about patients using vector search
+- 🤖 **RAG Q&A**: Ask natural language questions about patients using vector search (requires OpenAI API key)
 - 📊 **Monitoring**: Prometheus metrics for requests, latency, and application performance
 - 🔧 **Developer Tools**: Makefile with 40+ commands, pre-commit hooks
 - 📦 **Modern Tooling**: UV package manager, Ruff linter/formatter
@@ -268,7 +268,16 @@ Content-Type: application/json
 }
 ```
 
-*Note: Requires notes to be vectorized first using `scripts/vectorize_notes.py`*
+**⚠️ Requirements:**
+- OpenAI API key must be configured (`OPENAI_API_KEY` in `.env`)
+- Notes must be vectorized first using `scripts/vectorize_notes.py`
+- Without an API key, this endpoint returns `503 Service Unavailable`
+
+**Vectorize Notes:**
+```bash
+# Vectorize all patient notes (creates embeddings)
+docker compose exec api uv run python scripts/vectorize_notes.py
+```
 
 ### Monitoring
 

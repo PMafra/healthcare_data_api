@@ -9,7 +9,7 @@ from app.models.patient import Patient
 from app.models.user import User
 from app.schemas.rag import PatientQuestionRequest, PatientQuestionResponse
 from app.services.rag_service import RAGGenerator, RAGService, RetrievalService
-from app.services.vectorization_service import FallbackEmbeddingService, OpenAIEmbeddingService
+from app.services.vectorization_service import OpenAIEmbeddingService
 
 router = APIRouter(prefix="/patients", tags=["RAG Q&A"])
 
@@ -24,7 +24,8 @@ router = APIRouter(prefix="/patients", tags=["RAG Q&A"])
         "Uses RAG (Retrieval-Augmented Generation) to find relevant information "
         "from the patient's notes and generate an answer. Requires notes to be "
         "vectorized first using the vectorization script. "
-        "Works with or without OpenAI API key (uses heuristic fallback when unavailable)."
+        "Note: This endpoint requires an OpenAI API key to function properly. "
+        "Without it, the system cannot perform semantic search over patient notes."
     ),
 )
 def ask_patient_question(
@@ -46,15 +47,21 @@ def ask_patient_question(
     # Initialize services
     settings = get_settings()
 
-    # Use OpenAI embedding service if API key is available, otherwise use fallback
-    if settings.has_openai_key:
-        embedding_service = OpenAIEmbeddingService(
-            api_key=settings.openai_api_key, model="text-embedding-3-small"
+    # RAG requires OpenAI for embeddings - check if available
+    if not settings.has_openai_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "RAG Q&A service is unavailable. This feature requires an OpenAI API key "
+                "to generate embeddings for semantic search. Please configure OPENAI_API_KEY "
+                "in your environment variables."
+            ),
         )
-        embedding_model = "text-embedding-3-small"
-    else:
-        embedding_service = FallbackEmbeddingService()
-        embedding_model = "zero-vector-fallback"
+
+    embedding_service = OpenAIEmbeddingService(
+        api_key=settings.openai_api_key, model="text-embedding-3-small"
+    )
+    embedding_model = "text-embedding-3-small"
 
     retrieval_service = RetrievalService(db=db, embedding_service=embedding_service)
     rag_generator = RAGGenerator(settings=settings)
