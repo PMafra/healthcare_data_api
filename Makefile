@@ -136,6 +136,24 @@ seed: ## Seed database with sample data
 	docker compose exec api uv run python scripts/seed.py
 	@echo "$(GREEN)✓ Database seeded$(NC)"
 
+vectorize: ## Vectorize all patient notes for RAG Q&A
+	@echo "$(BLUE)Vectorizing patient notes...$(NC)"
+	docker compose exec api uv run python scripts/vectorize_notes.py
+	@echo "$(GREEN)✓ Notes vectorized$(NC)"
+
+vectorize-patient: ## Vectorize notes for a specific patient (usage: make vectorize-patient PATIENT_ID=xxx)
+	@if [ -z "$(PATIENT_ID)" ]; then \
+		echo "$(RED)Error: PATIENT_ID is required. Usage: make vectorize-patient PATIENT_ID='patient-id'$(NC)"; \
+		exit 1; \
+	fi
+	@echo "$(BLUE)Vectorizing notes for patient $(PATIENT_ID)...$(NC)"
+	docker compose exec api uv run python scripts/vectorize_notes.py --patient-id "$(PATIENT_ID)"
+	@echo "$(GREEN)✓ Patient notes vectorized$(NC)"
+
+vectorize-dry-run: ## Dry run vectorization (see what would be vectorized)
+	@echo "$(BLUE)Running vectorization dry run...$(NC)"
+	docker compose exec api uv run python scripts/vectorize_notes.py --dry-run
+
 db-shell: ## Open PostgreSQL shell
 	@echo "$(BLUE)Opening database shell...$(NC)"
 	docker compose exec db psql -U healthcare_user -d healthcare_db
@@ -330,10 +348,11 @@ info: ## Show project information
 	@echo "  app/          - Application source code"
 	@echo "  tests/        - Test suite"
 	@echo "  alembic/      - Database migrations"
-	@echo "  scripts/      - Utility scripts"
+	@echo "  scripts/      - Utility scripts (seed.py, vectorize_notes.py)"
 	@echo "  medical-notes/ - Sample SOAP notes"
 	@echo ""
 	@echo "$(YELLOW)Quick Commands:$(NC)"
 	@echo "  make quickstart - Get started immediately"
 	@echo "  make dev        - Start development environment"
+	@echo "  make vectorize  - Vectorize notes for RAG Q&A"
 	@echo "  make help       - Show all available commands"
