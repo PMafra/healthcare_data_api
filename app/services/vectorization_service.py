@@ -153,7 +153,7 @@ class FallbackEmbeddingService:
         """Initialize fallback embedding service."""
         self.dimensions = dimensions
 
-    def embed_text(self) -> list[float]:
+    def embed_text(self, text: str) -> list[float]:  # noqa: ARG002
         """Return a zero vector for any text."""
         return [0.0] * self.dimensions
 

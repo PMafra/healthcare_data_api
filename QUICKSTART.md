@@ -314,6 +314,7 @@ make info
 ✅ **Authentication** - JWT-based secure access
 ✅ **Monitoring** - Prometheus metrics at `/metrics`
 ✅ **Interactive Docs** - Try the API at `/docs`
+⚠️ **RAG Q&A** - Ask questions about patients (requires OpenAI API key)
 
 ## Architecture Overview
 

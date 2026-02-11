@@ -329,7 +329,7 @@ class TestRAGEndpoint:
     """Tests for RAG API endpoint."""
 
     def test_ask_question_no_api_key(self, client, auth_headers, db_session, sample_patient):
-        """Test asking question without OpenAI API key (should use heuristic fallback)."""
+        """Test asking question without OpenAI API key (should return 503)."""
         # Use proper datetime for created_at/updated_at
         sample_patient.created_at = datetime.now(UTC)
         sample_patient.updated_at = datetime.now(UTC)
@@ -343,10 +343,10 @@ class TestRAGEndpoint:
             headers=auth_headers,
         )
 
-        # Should return 200 with heuristic answer (not 503)
-        assert response.status_code == status.HTTP_200_OK
+        # Should return 503 since RAG requires OpenAI API key
+        assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
         data = response.json()
-        assert data["generator"]["type"] == "heuristic"
+        assert "OpenAI API key" in data["detail"]
 
     def test_ask_question_patient_not_found(self, client, auth_headers):
         """Test asking question for non-existent patient."""
