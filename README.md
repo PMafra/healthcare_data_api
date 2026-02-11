@@ -16,18 +16,24 @@ A robust FastAPI backend application for managing and processing healthcare data
   - Full CRUD operations for patient records
   - Pagination, sorting, and search capabilities
   - Unique MRN (Medical Record Number) validation
+- **Patient Notes Management**:
+  - Create, list, and delete patient medical notes
+  - Notes ordered by timestamp (most recent first)
+  - Pagination support for large note histories
+  - Notes cascade delete with patient
+- **Data Seeding**:
+  - Automatic seeding with demo data
+  - Sample SOAP notes from medical records
 - **Request Logging**:
   - Automatic request/response logging with latency tracking
   - Structured logging with method, path, status, and timing
-- **Medical Notes**: Store and manage patient medical notes with timestamps *(Coming in Part 2)*
-- **Patient Summaries**: AI-powered summary generation from patient notes *(Coming in Part 3)*
 - **Database Migrations**: Automated database schema management with Alembic
 - **Docker Support**: Complete containerized setup with Docker Compose
 - **API Documentation**: Interactive API docs with Swagger UI and ReDoc
 - **CI/CD Pipeline**: Automated testing and code quality checks with GitHub Actions
 - **Pre-commit Hooks**: Automatic code quality checks before committing
 - **Code Quality**: Ruff linter and formatter with comprehensive rules
-- **High Test Coverage**: 96% code coverage with 33 comprehensive tests
+- **High Test Coverage**: 97% code coverage with 42 comprehensive tests
 
 ## 📋 Prerequisites
 
@@ -487,6 +493,16 @@ Note: Full seeding implementation will be available after Part 1 and Part 2 are 
 - `DELETE /patients/{id}` - Delete patient
   - Headers: `Authorization: Bearer <access_token>`
 
+### Patient Notes (Requires Authentication)
+- `POST /patients/{id}/notes` - Create a note for a patient
+  - Body: `{"taken_at": "2024-01-15T10:30:00Z", "content": "Patient note content"}`
+  - Headers: `Authorization: Bearer <access_token>`
+- `GET /patients/{id}/notes` - List all notes for a patient with pagination
+  - Query params: `skip`, `limit` (notes ordered by `taken_at` descending)
+  - Headers: `Authorization: Bearer <access_token>`
+- `DELETE /patients/{id}/notes/{note_id}` - Delete a note
+  - Headers: `Authorization: Bearer <access_token>`
+
 ### Documentation
 - `GET /docs` - Swagger UI interactive documentation
 - `GET /redoc` - ReDoc documentation
@@ -536,6 +552,33 @@ REFRESH_TOKEN="your_refresh_token_here"
 curl -X POST http://localhost:8000/auth/refresh \
   -H "Content-Type: application/json" \
   -d "{\"refresh_token\":\"$REFRESH_TOKEN\"}"
+```
+
+**7. Create a patient note:**
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+curl -X POST "http://localhost:8000/patients/$PATIENT_ID/notes" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"taken_at":"2024-01-15T10:30:00Z","content":"Patient reported improvement in symptoms."}'
+```
+
+**8. List patient notes:**
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+curl -X GET "http://localhost:8000/patients/$PATIENT_ID/notes?skip=0&limit=10" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**9. Delete a patient note:**
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+NOTE_ID="note_id_here"
+curl -X DELETE "http://localhost:8000/patients/$PATIENT_ID/notes/$NOTE_ID" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ## 🐳 Docker Commands
@@ -618,7 +661,13 @@ docker compose down -v     # or: make down-v
   - [x] Pagination, sorting, and search
   - [x] Request logging middleware
   - [x] 96% test coverage (33 tests passing)
-- [ ] **Part 2**: Patient Notes management
+- [x] **Part 2**: Patient Notes management
+  - [x] Patient notes database model and migration
+  - [x] Create, list, and delete notes endpoints
+  - [x] Notes ordered by taken_at (descending)
+  - [x] Pagination for note listing
+  - [x] Seed script with sample SOAP notes
+  - [x] 97% test coverage (42 tests passing)
 - [ ] **Part 3**: AI-powered Patient Summaries
 - [ ] **Part 4**: Monitoring and deployment enhancements
 

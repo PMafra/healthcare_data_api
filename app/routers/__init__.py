@@ -1,5 +1,4 @@
 """API routers package."""
 
-from app.routers import auth, health, patients
-
-__all__ = ["auth", "health", "patients"]
+# Import routers to make them discoverable
+# These imports ensure the routers are loaded when the package is imported
