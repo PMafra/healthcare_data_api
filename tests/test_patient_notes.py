@@ -93,8 +93,8 @@ def test_list_notes_pagination(client: TestClient, auth_token: str):
             f"/patients/{patient_id}/notes",
             headers={"Authorization": f"Bearer {auth_token}"},
             json={
-                "taken_at": f"2024-01-{i+1:02d}T10:00:00Z",
-                "content": f"Note {i+1}",
+                "taken_at": f"2024-01-{i + 1:02d}T10:00:00Z",
+                "content": f"Note {i + 1}",
             },
         )
 
