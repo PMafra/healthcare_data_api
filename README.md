@@ -474,34 +474,6 @@ See [docs/CI_CD.md](docs/CI_CD.md) for detailed CI/CD documentation.
 uv run python scripts/seed.py
 ```
 
-### Quick Demo Script
-
-A comprehensive demo script is available to test all API features:
-
-```bash
-# Make sure the API is running
-make up-d
-
-# Run the demo script
-./scripts/demo.sh
-```
-
-The demo script will:
-1. Check API health
-2. Register a demo user
-3. Login and obtain access token
-4. Create a patient
-5. Add patient notes
-6. List notes
-7. Generate patient summary
-8. List all patients
-9. Display Prometheus metrics
-
-You can also run it with a custom API URL:
-```bash
-API_URL=http://localhost:8000 ./scripts/demo.sh
-```
-
 ### Vectorizing Patient Notes (for RAG Q&A)
 
 The RAG Q&A feature requires patient notes to be vectorized (converted to embeddings) before use. Use the vectorization script:
