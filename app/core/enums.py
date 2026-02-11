@@ -1,9 +1,9 @@
 """Shared enumerations for the application."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class NoteType(str, Enum):
+class NoteType(StrEnum):
     """Enumeration of note types for patient notes."""
 
     SOAP = "SOAP"
