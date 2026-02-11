@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     )
 
     openai_api_key: str = Field(default="", description="OpenAI API key for LLM features")
+    openai_model: str = Field(
+        default="gpt-4o-mini", description="OpenAI model for summary generation"
+    )
 
     @property
     def is_production(self) -> bool:

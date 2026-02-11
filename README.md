@@ -26,6 +26,12 @@ A robust FastAPI backend application for managing and processing healthcare data
     - ✅ **File attachment support** (path and MIME type for PDFs, images, etc.)
     - ✅ **Structured data collection** (JSON metadata for vitals, lab results, etc.)
     - ✅ **Filter notes by type** (query parameter support)
+- **Patient Summary Generation**:
+  - AI-powered clinical summaries from patient notes
+  - Dual-mode operation: LLM (OpenAI) or heuristic fallback
+  - SOAP note parsing and structured data extraction
+  - Timeline analysis and medication tracking
+  - Works without external API keys (heuristic mode)
 - **Data Seeding**:
   - Automatic seeding with demo data
   - Sample SOAP notes from medical records
@@ -38,7 +44,7 @@ A robust FastAPI backend application for managing and processing healthcare data
 - **CI/CD Pipeline**: Automated testing and code quality checks with GitHub Actions
 - **Pre-commit Hooks**: Automatic code quality checks before committing
 - **Code Quality**: Ruff linter and formatter with comprehensive rules
-- **High Test Coverage**: 97% code coverage with 48 comprehensive tests
+- **High Test Coverage**: 98% code coverage with 65 comprehensive tests
 
 ## 📋 Prerequisites
 
@@ -248,6 +254,8 @@ The application is configured via environment variables. Copy `.env.example` to 
 ### OpenAI Integration (Optional)
 - `OPENAI_API_KEY`: OpenAI API key for LLM-based summary generation
   - Leave empty to use heuristic fallback summarization
+- `OPENAI_MODEL`: OpenAI model to use (default: gpt-4o-mini)
+  - Recommended models: gpt-4o-mini, gpt-4o, gpt-3.5-turbo
 
 ## 🛠️ Development
 
@@ -514,6 +522,18 @@ Note: Full seeding implementation will be available after Part 1 and Part 2 are 
 - `DELETE /patients/{id}/notes/{note_id}` - Delete a note
   - Headers: `Authorization: Bearer <access_token>`
 
+### Patient Summary (Requires Authentication)
+- `GET /patients/{id}/summary` - Generate a clinical summary for a patient
+  - Generates a structured summary from all patient notes
+  - Uses LLM (OpenAI) if `OPENAI_API_KEY` is configured, otherwise uses heuristic parsing
+  - Response includes:
+    - Patient information (id, name, DOB, MRN, age)
+    - Generated summary text
+    - Source notes count
+    - Generator type (llm or heuristic) and model name
+    - Generation timestamp
+  - Headers: `Authorization: Bearer <access_token>`
+
 ### Documentation
 - `GET /docs` - Swagger UI interactive documentation
 - `GET /redoc` - ReDoc documentation
@@ -620,6 +640,34 @@ curl -X DELETE "http://localhost:8000/patients/$PATIENT_ID/notes/$NOTE_ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+**10. Generate patient summary:**
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+curl -X GET "http://localhost:8000/patients/$PATIENT_ID/summary" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Example response:
+```json
+{
+  "patient": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "name": "John Doe",
+    "date_of_birth": "1980-05-15",
+    "mrn": "MRN001",
+    "age": 45
+  },
+  "summary": "Patient John Doe (MRN: MRN001, DOB: 1980-05-15) has 2 medical note(s) spanning from 2024-01-01 to 2024-01-15.\n\nMost Recent Assessment (2024-01-15): Tension headaches resolving.\n\nCurrent Plan: Continue ibuprofen as needed. Patient advised on stress management techniques.\n\nRecurring Diagnoses: Tension headaches\n\nMedications Mentioned: ibuprofen 400mg",
+  "generated_at": "2024-02-11T02:45:30.123456Z",
+  "source_notes_count": 2,
+  "generator": {
+    "type": "heuristic",
+    "model": null
+  }
+}
+```
+
 ## 🐳 Docker Commands
 
 **Tip:** Use `make` commands for a better experience! See [Makefile Commands](#makefile-commands) above.
@@ -712,7 +760,15 @@ docker compose down -v     # or: make down-v
     - [x] Structured data collection (JSON extra_data field)
     - [x] Filter notes by type
   - [x] 97% test coverage (48 tests passing)
-- [ ] **Part 3**: AI-powered Patient Summaries
+- [x] **Part 3**: AI-powered Patient Summaries
+  - [x] Summary service with clean architecture
+  - [x] Heuristic summary generator (SOAP parsing, diagnosis/medication extraction)
+  - [x] LLM summary generator (OpenAI integration with fallback)
+  - [x] Patient summary endpoint (`GET /patients/{id}/summary`)
+  - [x] Dual-mode operation (LLM or heuristic based on API key)
+  - [x] Structured response with patient info, summary, and metadata
+  - [x] Age calculation and timeline analysis
+  - [x] 98% test coverage (65 tests passing)
 - [ ] **Part 4**: Monitoring and deployment enhancements
 
 ## 🤝 Contributing
