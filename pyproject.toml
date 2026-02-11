@@ -10,7 +10,7 @@ dependencies = [
     "sqlalchemy>=2.0.36",
     "alembic>=1.14.0",
     "psycopg2-binary>=2.9.10",
-    "pydantic>=2.10.0",
+    "pydantic[email]>=2.10.0",
     "pydantic-settings>=2.6.0",
     "python-jose[cryptography]>=3.3.0",
     "passlib[bcrypt]>=1.7.4",
@@ -109,6 +109,9 @@ ignore = [
     "ARG001",   # unused function argument (FastAPI lifespan)
 ]
 "app/routers/**/*.py" = [
+    "B008",     # function call in argument defaults (FastAPI Depends pattern)
+]
+"app/core/dependencies.py" = [
     "B008",     # function call in argument defaults (FastAPI Depends pattern)
 ]
 

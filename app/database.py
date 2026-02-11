@@ -3,9 +3,10 @@
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, declarative_base, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
+from app.models.base import Base  # noqa: F401
 
 engine = create_engine(
     get_settings().database_url,
@@ -14,8 +15,6 @@ engine = create_engine(
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-Base = declarative_base()
 
 
 def get_db() -> Generator[Session]:

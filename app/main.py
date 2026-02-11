@@ -1,27 +1,31 @@
 """Main FastAPI application entry point."""
 
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import health
+from app.middleware.logging import RequestLoggingMiddleware
 
 settings = get_settings()
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger("healthcare_api")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events."""
-    # Startup
     print(f"🚀 Healthcare Data API starting in {settings.app_env} environment")
-    print(f"📊 Database: {settings.database_url.split('@')[-1]}")  # Hide credentials
+    print(f"📊 Database: {settings.database_url.split('@')[-1]}")
     print(f"🔑 OpenAI integration: {'enabled' if settings.has_openai_key else 'disabled'}")
-
     yield
-
-    # Shutdown
     print("👋 Healthcare Data API shutting down")
 
 
@@ -43,4 +47,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Add request logging middleware
+app.add_middleware(RequestLoggingMiddleware)
+
+from app.routers import auth, health, patients  # noqa: E402
+
 app.include_router(health.router, tags=["Health"])
+app.include_router(auth.router)
+app.include_router(patients.router)
