@@ -36,8 +36,11 @@ class PatientNote(Base, UpdateTimestampMixin):
     # Stretch goal: Structured patient data
     extra_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
-    # Relationship to patient
+    # Relationships
     patient: Mapped["Patient"] = relationship("Patient", back_populates="notes")  # noqa: F821
+    embeddings: Mapped[list["PatientNoteEmbedding"]] = relationship(  # noqa: F821
+        "PatientNoteEmbedding", back_populates="note", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         """Represent patient note."""

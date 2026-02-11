@@ -16,6 +16,7 @@ dependencies = [
     "passlib[bcrypt]>=1.7.4",
     "python-multipart>=0.0.12",
     "openai>=1.54.0",
+    "pgvector>=0.3.6",
 ]
 
 [dependency-groups]

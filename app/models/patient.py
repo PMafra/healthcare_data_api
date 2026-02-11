@@ -14,9 +14,12 @@ class Patient(Base, UpdateTimestampMixin):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
 
-    # Relationship to notes
+    # Relationships
     notes: Mapped[list["PatientNote"]] = relationship(  # noqa: F821
         "PatientNote", back_populates="patient", cascade="all, delete-orphan"
+    )
+    embeddings: Mapped[list["PatientNoteEmbedding"]] = relationship(  # noqa: F821
+        "PatientNoteEmbedding", back_populates="patient", cascade="all, delete-orphan"
     )
 
     def __repr__(self) -> str:

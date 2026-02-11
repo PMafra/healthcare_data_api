@@ -32,6 +32,13 @@ A robust FastAPI backend application for managing and processing healthcare data
   - SOAP note parsing and structured data extraction
   - Timeline analysis and medication tracking
   - Works without external API keys (heuristic mode)
+- **RAG-based Patient Q&A** (Part 3.X Extra):
+  - Natural language question answering about patients
+  - Vector similarity search using PostgreSQL with pgvector extension
+  - SOAP-aware chunking strategy for semantic preservation
+  - Dual-mode answer generation: LLM or heuristic fallback
+  - Source attribution with similarity scores
+  - Manual vectorization script for existing notes
 - **Data Seeding**:
   - Automatic seeding with demo data
   - Sample SOAP notes from medical records
@@ -252,10 +259,11 @@ The application is configured via environment variables. Copy `.env.example` to 
 - `ACCESS_TOKEN_EXPIRE_MINUTES`: Token expiration time (default: 30)
 
 ### OpenAI Integration (Optional)
-- `OPENAI_API_KEY`: OpenAI API key for LLM-based summary generation
-  - Leave empty to use heuristic fallback summarization
+- `OPENAI_API_KEY`: OpenAI API key for LLM-based summary generation and RAG Q&A
+  - Leave empty to use heuristic fallback for both features
 - `OPENAI_MODEL`: OpenAI model to use (default: gpt-4o-mini)
   - Recommended models: gpt-4o-mini, gpt-4o, gpt-3.5-turbo
+  - Used for both summary generation and RAG answer generation
 
 ## 🛠️ Development
 
@@ -466,7 +474,26 @@ See [docs/CI_CD.md](docs/CI_CD.md) for detailed CI/CD documentation.
 uv run python scripts/seed.py
 ```
 
-Note: Full seeding implementation will be available after Part 1 and Part 2 are complete.
+### Vectorizing Patient Notes (for RAG Q&A)
+
+The RAG Q&A feature requires patient notes to be vectorized (converted to embeddings) before use. Use the vectorization script:
+
+```bash
+# Vectorize all notes for all patients
+docker compose run --rm api uv run python scripts/vectorize_notes.py
+
+# Vectorize notes for a specific patient
+docker compose run --rm api uv run python scripts/vectorize_notes.py --patient-id "patient-id-here"
+
+# Dry run (see what would be vectorized without actually doing it)
+docker compose run --rm api uv run python scripts/vectorize_notes.py --dry-run
+```
+
+**Important Notes:**
+- Vectorization requires an `OPENAI_API_KEY` for creating embeddings (uses `text-embedding-3-small` model)
+- Without an API key, the script will use zero-vector fallback (for testing only)
+- The vectorization process is idempotent - re-running it will update existing embeddings
+- For production use, consider setting up automatic vectorization via Celery or similar task queue
 
 ## 📚 API Endpoints
 
@@ -533,6 +560,24 @@ Note: Full seeding implementation will be available after Part 1 and Part 2 are 
     - Generator type (llm or heuristic) and model name
     - Generation timestamp
   - Headers: `Authorization: Bearer <access_token>`
+
+### Patient Q&A (RAG) (Requires Authentication)
+- `POST /patients/{id}/ask` - Ask natural language questions about a patient
+  - Uses Retrieval-Augmented Generation (RAG) to answer questions from patient notes
+  - Body: `{"question": "What medications is the patient on?", "top_k": 3}`
+  - Query parameters:
+    - `question` (required): Natural language question about the patient
+    - `top_k` (optional, default: 3, max: 10): Number of relevant note chunks to retrieve
+  - Uses LLM (OpenAI) if `OPENAI_API_KEY` is configured, otherwise uses heuristic answer generation
+  - Response includes:
+    - Patient information (id, name, DOB, MRN)
+    - Generated answer
+    - Source chunks with snippets, timestamps, and similarity scores
+    - Retrieval metadata (provider, embedding model, top_k)
+    - Generator metadata (type, model)
+    - Generation timestamp
+  - Headers: `Authorization: Bearer <access_token>`
+  - **Note:** Requires notes to be vectorized first using `scripts/vectorize_notes.py`
 
 ### Documentation
 - `GET /docs` - Swagger UI interactive documentation
@@ -668,6 +713,65 @@ Example response:
 }
 ```
 
+**11. Ask a question about a patient (RAG Q&A):**
+
+First, vectorize the patient's notes:
+```bash
+# Vectorize all notes for all patients
+docker compose run --rm api uv run python scripts/vectorize_notes.py
+
+# Or vectorize notes for a specific patient
+docker compose run --rm api uv run python scripts/vectorize_notes.py --patient-id "$PATIENT_ID"
+```
+
+Then ask questions:
+```bash
+TOKEN="your_access_token_here"
+PATIENT_ID="patient_id_here"
+curl -X POST "http://localhost:8000/patients/$PATIENT_ID/ask" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What medications is the patient currently on?", "top_k": 3}'
+```
+
+Example response:
+```json
+{
+  "patient": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "name": "John Doe",
+    "date_of_birth": "1980-05-15",
+    "mrn": "MRN001"
+  },
+  "question": "What medications is the patient currently on?",
+  "answer": "Based on the patient's medical notes, the patient is currently on ibuprofen 400mg as needed for tension headaches.",
+  "sources": [
+    {
+      "note_id": "note-123",
+      "snippet": "Plan: Continue ibuprofen 400mg as needed for headaches.",
+      "taken_at": "2024-01-15T10:00:00Z",
+      "score": 0.92
+    },
+    {
+      "note_id": "note-456",
+      "snippet": "Assessment: Tension headaches improving with current medication regimen.",
+      "taken_at": "2024-01-10T14:30:00Z",
+      "score": 0.85
+    }
+  ],
+  "retrieval": {
+    "top_k": 3,
+    "provider": "pgvector",
+    "embedding_model": "text-embedding-3-small"
+  },
+  "generator": {
+    "type": "llm",
+    "model": "gpt-4o-mini"
+  },
+  "generated_at": "2024-02-11T03:15:45.789012Z"
+}
+```
+
 ## 🐳 Docker Commands
 
 **Tip:** Use `make` commands for a better experience! See [Makefile Commands](#makefile-commands) above.
@@ -769,17 +873,38 @@ docker compose down -v     # or: make down-v
   - [x] Structured response with patient info, summary, and metadata
   - [x] Age calculation and timeline analysis
   - [x] 98% test coverage (65 tests passing)
+- [x] **Part 3.X Extra**: RAG-based Patient Q&A
+  - [x] PostgreSQL with pgvector extension for vector similarity search
+  - [x] Patient note embeddings table and migration
+  - [x] SOAP-aware chunking strategy (preserves semantic boundaries)
+  - [x] OpenAI embedding service (`text-embedding-3-small`)
+  - [x] Vectorization service (chunk + embed + store)
+  - [x] Manual vectorization script (`scripts/vectorize_notes.py`)
+  - [x] Retrieval service (pgvector similarity search)
+  - [x] Dual-mode RAG generator (LLM or heuristic fallback)
+  - [x] Patient Q&A endpoint (`POST /patients/{id}/ask`)
+  - [x] Source attribution with similarity scores
+  - [x] Comprehensive tests (13 passed, 3 skipped for pgvector)
+  - [x] Clean architecture for future async vectorization (Celery-ready)
 - [ ] **Part 4**: Monitoring and deployment enhancements
+
+## 🔒 Security
+
+This project follows security best practices and aligns with OWASP Top 10 guidelines. For detailed security information, see [SECURITY.md](SECURITY.md).
+
+**⚠️ Important Security Notes:**
+- This is a development setup - **DO NOT use in production without proper security hardening**
+- Change all default secrets and passwords before deployment
+- Enable HTTPS/TLS for production
+- Configure proper CORS origins
+- Implement rate limiting and security headers
+- See [SECURITY.md](SECURITY.md) for complete production security checklist
+
+**Security Contact:** For security vulnerabilities, please see our [Security Policy](SECURITY.md#reporting-a-vulnerability).
 
 ## 🤝 Contributing
 
-This is a take-home assignment project. For production use, please:
-1. Change all default secrets and passwords
-2. Enable HTTPS/TLS
-3. Configure proper CORS origins
-4. Set up production-grade database with backups
-5. Implement rate limiting and security headers
-6. Add comprehensive logging and monitoring
+This is a take-home assignment project. For production use, please review the [Security Policy](SECURITY.md) and complete the production security checklist.
 
 ### Development Workflow
 
