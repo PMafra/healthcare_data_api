@@ -146,6 +146,22 @@ class OpenAIEmbeddingService:
         return [item.embedding for item in response.data]
 
 
+class FallbackEmbeddingService:
+    """Fallback embedding service that returns zero vectors (for testing without API key)."""
+
+    def __init__(self, dimensions: int = 1536):
+        """Initialize fallback embedding service."""
+        self.dimensions = dimensions
+
+    def embed_text(self) -> list[float]:
+        """Return a zero vector for any text."""
+        return [0.0] * self.dimensions
+
+    def embed_batch(self, texts: list[str]) -> list[list[float]]:
+        """Return zero vectors for all texts."""
+        return [[0.0] * self.dimensions for _ in texts]
+
+
 class VectorizationService:
     """Service for vectorizing patient notes (chunk + embed + store)."""
 
